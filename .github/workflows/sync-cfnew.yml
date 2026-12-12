@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   sync:
-    if: \${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout latest main
@@ -34,6 +34,6 @@ jobs:
 
       - name: Validate and sync NORKO nodes to CFNEW
         env:
-          CFNEW_WORKER_URL: \${{ secrets.CFNEW_WORKER_URL }}
-          CFNEW_ENTRY_PATH: \${{ secrets.CFNEW_ENTRY_PATH }}
+          CFNEW_WORKER_URL: ${{ secrets.CFNEW_WORKER_URL }}
+          CFNEW_ENTRY_PATH: ${{ secrets.CFNEW_ENTRY_PATH }}
         run: python sync_cfnew.py
