@@ -1,6 +1,14 @@
 name: Sync NORKO list to CFNEW
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'fetch_v6.py'
+      - 'best-cf-ip.txt'
+      - 'sync_cfnew.py'
+      - '.github/workflows/sync-cfnew.yml'
   workflow_run:
     workflows:
       - Daily Fetch CF IPs
