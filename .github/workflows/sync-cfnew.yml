@@ -1,0 +1,39 @@
+name: Sync NORKO list to CFNEW
+
+on:
+  workflow_run:
+    workflows:
+      - Daily Fetch CF IPs
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-norko-cfnew
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: \${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Validate and sync NORKO nodes to CFNEW
+        env:
+          CFNEW_WORKER_URL: \${{ secrets.CFNEW_WORKER_URL }}
+          CFNEW_ENTRY_PATH: \${{ secrets.CFNEW_ENTRY_PATH }}
+        run: python sync_cfnew.py
