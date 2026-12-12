@@ -36,8 +36,8 @@ try:
             dc = dc_match.group(1) if dc_match else dc_raw
 
             if ":" in ip:
-                # 兼容 Worker：不加中括号，保留纯 IPv6:443 格式
-                wetest_ipv6_list.append(f"{ip}:443#IPV6-{isp}-{dc}")
+                # CFNEW 兼容格式：IPv6 带端口必须使用方括号
+                wetest_ipv6_list.append(f"[{ip}]:443#IPV6-{isp}-{dc}")
 
     print(f"成功抓取 wetest.vip {len(wetest_ipv6_list)} 条 IPv6 记录")
 except Exception as e:
@@ -58,8 +58,8 @@ try:
     for idx, ip in enumerate(found_ips, start=1):
         if ip not in seen_ips and ":" in ip:
             seen_ips.add(ip)
-            # 兼容 Worker：不加中括号
-            ipdb_ipv6_list.append(f"{ip}:443#IPV6-IPDB优选-{idx}")
+            # CFNEW 兼容格式：IPv6 带端口必须使用方括号
+            ipdb_ipv6_list.append(f"[{ip}]:443#IPV6-IPDB优选-{idx}")
 
     print(f"成功抓取 ipdb.030101.xyz {len(ipdb_ipv6_list)} 条 IPv6 记录")
 except Exception as e:
