@@ -58,7 +58,17 @@
 104.19.198.246:443#US 🇺🇸-31
 104.19.241.191:443#US 🇺🇸-32
 104.16.21.116:443#US 🇺🇸-33
-cf.norko66.eu.org:443#NORKO-DOMAIN
+123.cf.090227.xyz:443#CMLIU优选域名
+www.visa.cn:443#VISA官方优选域名
+mfa.gov.ua:443#乌克兰优选域名
+www.shopify.com:443#shopify优选域名
+store.ubi.com:443#育碧优选域名
+staticdelivery.nexusmods.com:443#MOD优选域名
+cloudflare-dl.byoip.top:443#NB优选域名
+cf.877774.xyz:443#秋名山优选域名
+saas.sin.fan:443#MIYU优选域名
+bestcf.030101.xyz:443#MINGYU移动优选域名
+cf.cloudflare.182682.xyz:443#WETEST优选域名
 [2606:4700:99ee::d132:ad0b]:443#IPV6-移动-FRA
 [2606:4700:3031::f8eb:e74e]:443#IPV6-移动-SEA
 [2606:4700:99ec::b692:7ff2]:443#IPV6-移动-FRA-2
