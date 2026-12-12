@@ -77,9 +77,19 @@ try:
 except Exception as e:
     print(f"读取 IPv4 文件失败: {e}")
 
-# NORKO 自有自定义优选域名（仅保留自有域名，不混入第三方域名）
+# 自定义优选域名列表
 domain_list = [
-    "cf.norko66.eu.org:443#NORKO-DOMAIN",
+    "123.cf.090227.xyz:443#CMLIU优选域名",
+    "www.visa.cn:443#VISA官方优选域名",
+    "mfa.gov.ua:443#乌克兰优选域名",
+    "www.shopify.com:443#shopify优选域名",
+    "store.ubi.com:443#育碧优选域名",
+    "staticdelivery.nexusmods.com:443#MOD优选域名",
+    "cloudflare-dl.byoip.top:443#NB优选域名",
+    "cf.877774.xyz:443#秋名山优选域名",
+    "saas.sin.fan:443#MIYU优选域名",
+    "bestcf.030101.xyz:443#MINGYU移动优选域名",
+    "cf.cloudflare.182682.xyz:443#WETEST优选域名",
 ]
 
 # 4. 按顺序合并所有数据： IPv4 -> 优选域名 -> IPv6节点 (Wetest + IPDB)
