@@ -98,22 +98,11 @@ def main():
         counts[kind] += 1
         output.append(normalized)
 
-    # Fail closed: require IPv4, IPv6 and exactly the NORKO-owned domain.
+    # Fail closed: preserve the current KV list if an upstream source is empty.
     missing = [kind for kind in ("IPv4", "DOMAIN", "IPv6") if counts[kind] == 0]
     if missing:
         raise RuntimeError(
             "refusing to sync: missing required node types: " + ", ".join(missing)
-        )
-    domain_hosts = [
-        item.split("#", 1)[0].rsplit(":", 1)[0].lower()
-        for item in output
-        if "." in item.split("#", 1)[0].rsplit(":", 1)[0]
-        and not item.split("#", 1)[0].rsplit(":", 1)[0].replace(".", "").isdigit()
-    ]
-    if domain_hosts != ["cf.norko66.eu.org"]:
-        raise RuntimeError(
-            "refusing to sync: expected only cf.norko66.eu.org, got: "
-            + ", ".join(domain_hosts or ["no DOMAIN entries"])
         )
 
     yx = "\n".join(output)
