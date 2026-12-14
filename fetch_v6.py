@@ -44,14 +44,13 @@ except Exception as e:
     print(f"wetest.vip 抓取失败: {e}")
 
 
-# 2. 抓取 ipdb.030101.xyz/bestcfv6/ 网页上的 IPv6
+# 2. 抓取 cleanip.io 的优选 IPv6
 import ipaddress
-import html as html_lib
 
-ipdb_url = "https://ipdb.030101.xyz/bestcfv6/"
-ipdb_ipv6_list = []
+cleanip_url = "https://cleanip.io/api/cf-best-ip?format=txt&isp=ipv6"
+cleanip_ipv6_list = []
 
-# IPv6 候选匹配，随后使用 ipaddress 严格验证
+# 从 API 返回内容中提取 IPv6，随后使用 ipaddress 严格验证
 ipv6_pattern = re.compile(
     r'(?<![0-9a-fA-F:])'
     r'(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}'
@@ -69,62 +68,52 @@ ipv6_pattern = re.compile(
 
 try:
     req = urllib.request.Request(
-        ipdb_url,
+        cleanip_url,
         headers={
             **headers,
-            "Accept": "text/html,application/xhtml+xml"
+            "Accept": "text/plain"
         }
     )
 
     with urllib.request.urlopen(req, timeout=20) as response:
-        raw_html = response.read().decode("utf-8", errors="replace")
+        cleanip_text = response.read().decode("utf-8", errors="replace")
         status_code = response.status
         final_url = response.geturl()
 
-    decoded_html = html_lib.unescape(raw_html)
-
-    # 同时检查网页原始内容和可见文本
-    soup = BeautifulSoup(decoded_html, "html.parser")
-    page_text = soup.get_text(" ", strip=True)
-    search_text = decoded_html + "\n" + page_text
-
     seen_ips = set()
 
-    for match in ipv6_pattern.finditer(search_text):
+    for match in ipv6_pattern.finditer(cleanip_text):
         candidate = match.group(0).strip()
 
         try:
-            # 标准化 IPv6，避免同一地址不同写法重复
             normalized_ip = ipaddress.IPv6Address(candidate).compressed
         except ValueError:
             continue
 
         if normalized_ip not in seen_ips:
             seen_ips.add(normalized_ip)
-
-            ipdb_ipv6_list.append(
-                f"[{normalized_ip}]:443#BestCfIPV6"
+            cleanip_ipv6_list.append(
+                f"[{normalized_ip}]:443#CleanIP优选IPv6"
             )
 
-    print(f"IPDB HTTP 状态：{status_code}")
-    print(f"IPDB 最终网址：{final_url}")
-    print(f"IPDB 网页长度：{len(raw_html)}")
-    print(f"IPDB IPv6 抓取数量：{len(ipdb_ipv6_list)}")
+    print(f"CleanIP HTTP 状态：{status_code}")
+    print(f"CleanIP 最终网址：{final_url}")
+    print(f"CleanIP IPv6 抓取数量：{len(cleanip_ipv6_list)}")
 
-    if len(ipdb_ipv6_list) == 0:
-        print("警告：没有提取到有效 IPv6，请检查网页是否返回验证页面或动态内容。")
-        print("网页标题：", soup.title.get_text(strip=True) if soup.title else "无标题")
-        print("网页内容预览：", page_text[:500])
+    if not cleanip_ipv6_list:
+        print("警告：CleanIP API 没有返回可识别的有效 IPv6。")
+        print("API 内容预览：", cleanip_text[:500])
 
 except Exception as e:
-    print(f"ipdb.030101.xyz 抓取失败：{type(e).__name__}: {e}")
+    print(f"CleanIP IPv6 抓取失败：{type(e).__name__}: {e}")
 
 # 3. 读取本地 IPv4 列表
 ipv4_list = []
 
 try:
     with open("best-cf-ipv4.txt", "r", encoding="utf-8") as f:
-        for line in f:
+        lines = f.readlines()
+        for line in lines[1:]:  # 跳过第一行标题/注释
             ip = line.strip()
             if ip:
                 ipv4_list.append(ip)
@@ -181,12 +170,12 @@ domain_list = [
     "cucc.cloudflare.seeck.cn:443#联通 | cucc.cloudflare.seeck.cn",
 ]
 
-# 4. 按顺序合并所有数据： IPv4 -> 优选域名 -> IPv6节点 (Wetest + IPDB)
+# 4. 按顺序合并所有数据： IPv4 -> 优选域名 -> IPv6节点 (Wetest + CleanIP)
 combined_results = []
 combined_results.extend(ipv4_list)          # 1. 放入 IPv4
 combined_results.extend(domain_list)        # 2. 放入 优选域名
 combined_results.extend(wetest_ipv6_list)   # 3. 放入 IPv6 (wetest)
-combined_results.extend(ipdb_ipv6_list)     # 4. 放入 IPv6 (ipdb)
+combined_results.extend(cleanip_ipv6_list)  # 4. 放入 IPv6 (CleanIP)
 
 # 5. 按 IP / 域名去重，不再对节点名称进行编号
 import ipaddress
