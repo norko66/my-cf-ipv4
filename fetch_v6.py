@@ -120,7 +120,7 @@ try:
 except Exception as e:
     print(f"读取 IPv4 文件失败: {e}")
 
-# 自定义优选域名列表
+# 3. 自定义优选域名列表
 domain_list = [
     "123.cf.090227.xyz:443#CMLIU优选域名",
     "www.visa.cn:443#VISA官方优选域名",
@@ -139,10 +139,7 @@ domain_list = [
     "bluehost.com:443#优选bluehost.com",
     "glassdoor.com:443#优选glassdoor.com",
     "jimdo.com:443#优选jimdo.com",
-    "mfa.gov.ua:443#优选mfa.gov.ua",
     "sage.com:443#优选sage.com",
-    "staticdelivery.nexusmods.com:443#优选staticdelivery.nexusmods.com",
-    "store.ubi.com:443#优选store.ubi.com",
     "www.speedtest.net:443#优选www.speedtest.net",
     "investor.apple.com:443#优选investor.apple.com",
     "markmonitor.com:443#优选markmonitor.com",
@@ -160,8 +157,6 @@ domain_list = [
     "cdnjs.com:443#优选cdnjs.com",
     "cloudflare-ech.com:443#优选cloudflare-ech.com",
     "skk.moe:443#优选skk.moe",
-    "bestcf.030101.xyz:443#优选bestcf.030101.xyz",
-    "cf.877774.xyz:443#优选cf.877774.xyz",
     "cf.090227.xyz:443#优选cf.090227.xyz",
     "thewoodflooringhub.co.uk:443#优选thewoodflooringhub.co.uk",
     "cloudflare.seeck.cn:443#三网 | cloudflare.seeck.cn",
