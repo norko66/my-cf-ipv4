@@ -43,27 +43,81 @@ try:
 except Exception as e:
     print(f"wetest.vip 抓取失败: {e}")
 
+
 # 2. 抓取 ipdb.030101.xyz/bestcfv6/ 网页上的 IPv6
+import ipaddress
+import html as html_lib
+
 ipdb_url = "https://ipdb.030101.xyz/bestcfv6/"
 ipdb_ipv6_list = []
-ipv6_pattern = re.compile(r'(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:|(?:[0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}')
+
+# IPv6 候选匹配，随后使用 ipaddress 严格验证
+ipv6_pattern = re.compile(
+    r'(?<![0-9a-fA-F:])'
+    r'(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}'
+    r'|'
+    r'(?<![0-9a-fA-F:])'
+    r'(?:[0-9a-fA-F]{1,4}:){1,7}:'
+    r'|'
+    r'(?<![0-9a-fA-F:])'
+    r'(?:[0-9a-fA-F]{1,4}:){1,6}:'
+    r'[0-9a-fA-F]{1,4}'
+    r'|'
+    r'(?<![0-9a-fA-F:])'
+    r'::(?:[0-9a-fA-F]{1,4}:?){0,7}'
+)
 
 try:
-    req = urllib.request.Request(ipdb_url, headers=headers)
-    with urllib.request.urlopen(req, timeout=10) as response:
-        html = response.read().decode("utf-8")
+    req = urllib.request.Request(
+        ipdb_url,
+        headers={
+            **headers,
+            "Accept": "text/html,application/xhtml+xml"
+        }
+    )
 
-    found_ips = ipv6_pattern.findall(html)
+    with urllib.request.urlopen(req, timeout=20) as response:
+        raw_html = response.read().decode("utf-8", errors="replace")
+        status_code = response.status
+        final_url = response.geturl()
+
+    decoded_html = html_lib.unescape(raw_html)
+
+    # 同时检查网页原始内容和可见文本
+    soup = BeautifulSoup(decoded_html, "html.parser")
+    page_text = soup.get_text(" ", strip=True)
+    search_text = decoded_html + "\n" + page_text
+
     seen_ips = set()
-    for idx, ip in enumerate(found_ips, start=1):
-        if ip not in seen_ips and ":" in ip:
-            seen_ips.add(ip)
-            # CFNEW 兼容格式：IPv6 带端口必须使用方括号
-            ipdb_ipv6_list.append(f"[{ip}]:443#IPV6-IPDB优选-{idx}")
 
-    print(f"成功抓取 ipdb.030101.xyz {len(ipdb_ipv6_list)} 条 IPv6 记录")
+    for match in ipv6_pattern.finditer(search_text):
+        candidate = match.group(0).strip()
+
+        try:
+            # 标准化 IPv6，避免同一地址不同写法重复
+            normalized_ip = ipaddress.IPv6Address(candidate).compressed
+        except ValueError:
+            continue
+
+        if normalized_ip not in seen_ips:
+            seen_ips.add(normalized_ip)
+
+            ipdb_ipv6_list.append(
+                f"[{normalized_ip}]:443#BestCfIPV6"
+            )
+
+    print(f"IPDB HTTP 状态：{status_code}")
+    print(f"IPDB 最终网址：{final_url}")
+    print(f"IPDB 网页长度：{len(raw_html)}")
+    print(f"IPDB IPv6 抓取数量：{len(ipdb_ipv6_list)}")
+
+    if len(ipdb_ipv6_list) == 0:
+        print("警告：没有提取到有效 IPv6，请检查网页是否返回验证页面或动态内容。")
+        print("网页标题：", soup.title.get_text(strip=True) if soup.title else "无标题")
+        print("网页内容预览：", page_text[:500])
+
 except Exception as e:
-    print(f"ipdb.030101.xyz 抓取失败: {e}")
+    print(f"ipdb.030101.xyz 抓取失败：{type(e).__name__}: {e}")
 
 # 3. 读取本地 IPv4 列表
 ipv4_list = []
@@ -99,28 +153,49 @@ combined_results.extend(domain_list)        # 2. 放入 优选域名
 combined_results.extend(wetest_ipv6_list)   # 3. 放入 IPv6 (wetest)
 combined_results.extend(ipdb_ipv6_list)     # 4. 放入 IPv6 (ipdb)
 
-# 5. 处理节点名称去重，并写入文件
+# 5. 按 IP / 域名去重，不再对节点名称进行编号
+import ipaddress
+
 final_results = []
-name_counter = {}
+seen_endpoints = set()
 
 for item in combined_results:
-    if "#" in item:
-        ip_part, name_part = item.split("#", 1)
-        
-        # 统计名称出现次数
-        if name_part in name_counter:
-            name_counter[name_part] += 1
-            unique_name = f"{name_part}-{name_counter[name_part]}"
+    if not item.strip():
+        continue
+
+    endpoint = item.split("#", 1)[0].strip()
+
+    try:
+        # IPv6：[地址]:端口
+        if endpoint.startswith("["):
+            host, port = endpoint[1:].split("]:", 1)
+            normalized_host = ipaddress.IPv6Address(host).compressed
+            unique_key = f"[{normalized_host}]:{port}"
+
+        # IPv4 或域名：地址:端口
         else:
-            name_counter[name_part] = 1
-            unique_name = name_part
-            
-        final_results.append(f"{ip_part}#{unique_name}")
-    else:
+            host, port = endpoint.rsplit(":", 1)
+
+            try:
+                normalized_host = str(ipaddress.IPv4Address(host))
+            except ValueError:
+                normalized_host = host.rstrip(".").lower()
+
+            unique_key = f"{normalized_host}:{port}"
+
+    except (ValueError, IndexError):
+        print(f"跳过无效节点：{item}")
+        continue
+
+    if unique_key not in seen_endpoints:
+        seen_endpoints.add(unique_key)
         final_results.append(item)
 
-# 写入文件
-with open("best-cf-ip.txt", "w", encoding="utf-8", newline='\n') as f:
+# 写入文件，保留原始顺序和节点名称
+with open("best-cf-ip.txt", "w", encoding="utf-8", newline="\n") as f:
     f.write("\n".join(final_results) + "\n")
 
-print(f"合并完成！按 [IPv4 -> 域名 -> IPv6] 顺序排列，总计写入 {len(final_results)} 条无重复名称记录至 best-cf-ip.txt")
+print(
+    f"合并完成！按 [IPv4 -> DOMAIN -> IPv6] 顺序排列，"
+    f"共写入 {len(final_results)} 条唯一节点记录。"
+)
